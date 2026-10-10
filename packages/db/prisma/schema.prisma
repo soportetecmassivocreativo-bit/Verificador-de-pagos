@@ -1,0 +1,306 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
+enum PaymentChannel {
+  PAGO_MOVIL_P2P
+  PAGO_MOVIL_C2P
+  TRANSFER_SAME_BANK
+  TRANSFER_INTERBANK
+  UNKNOWN
+}
+
+enum MovementStatus {
+  UNMATCHED
+  MATCHED
+  DUPLICATE_REFERENCE
+  IGNORED
+}
+
+enum VerificationMethod {
+  ON_DEMAND_QUERY    // Consulta directa a API del banco
+  CONCILIATION_MATCH // Cruzado por worker contra movimientos importados
+  INCOMING_WEBHOOK   // Notificado por webhook del banco
+  C2P_CHARGE         // Débito inmediato C2P solicitado
+}
+
+enum VerificationResultStatus {
+  CONFIRMED
+  PENDING
+  NOT_FOUND
+  MISMATCH
+  FAILED
+}
+
+enum Direction {
+  INCOMING_BANK
+  OUTGOING_MERCHANT
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  RETRYING
+}
+
+// -------------------------------------------------------------
+// Entidades Principales
+// -------------------------------------------------------------
+
+model Merchant {
+  id            String         @id @default(uuid())
+  name          String
+  rif           String         @unique // Formato J-12345678-0
+  webhookUrl    String?
+  webhookSecret String?        // Secreto para firmar HMAC de webhooks salientes
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  users         User[]
+  bankAccounts  BankAccount[]
+  paymentOrders PaymentOrder[]
+  auditLogs     AuditLog[]
+  verifications Verification[]
+
+  @@map("merchants")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  merchantId   String
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         UserRole   @default(OPERATOR)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  merchant     Merchant   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  auditLogs    AuditLog[]
+
+  @@index([merchantId])
+  @@map("users")
+}
+
+model BankAccount {
+  id             String           @id @default(uuid())
+  merchantId     String
+  bankCode       String           // "0102", "0105", etc.
+  accountNumber  String           // 20 dígitos (cuenta receptora)
+  alias          String
+  phone          String           // Teléfono afiliado a Pago Móvil (0414..., etc.)
+  documentType   String           // "V", "J", "E", "G"
+  documentNumber String           // Número sin letras
+  currency       String           @default("VES")
+  status         AccountStatus    @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  merchant       Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  credentials    BankCredential[]
+  movements      BankMovement[]
+  paymentOrders  PaymentOrder[]
+  verifications  Verification[]
+
+  @@unique([accountNumber])
+  @@index([merchantId, bankCode])
+  @@map("bank_accounts")
+}
+
+model BankCredential {
+  id               String      @id @default(uuid())
+  bankAccountId    String
+  credentialType   String      // "API_KEY", "CLIENT_SECRET", "MUTUAL_TLS_CERT", "RSA_PRIVATE_KEY", "USER_PASS"
+  encryptedPayload String      // Base64 cifrado AES-256-GCM
+  iv               String      // Vector de inicialización (Base64)
+  authTag          String      // Tag de autenticación GCM (Base64)
+  keyVersion       Int         @default(1)
+  expiresAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  bankAccount      BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@index([bankAccountId, credentialType])
+  @@map("bank_credentials")
+}
+
+model PaymentOrder {
+  id                    String        @id @default(uuid())
+  merchantId            String
+  bankAccountId         String?       // Cuenta receptora sugerida o asignada
+  externalId            String        // ID de orden en el comercio (idempotencia)
+  amount                Decimal       @db.Decimal(18, 2)
+  currency              String        @default("VES")
+  bcvRate               Decimal?      @db.Decimal(18, 4) // Tasa oficial BCV capturada al crear la orden
+  status                OrderStatus   @default(PENDING)
+  
+  // Datos declarados por el cliente para verificación
+  expectedOriginBank    String?       // Código de 4 dígitos
+  expectedPayerPhone    String?       // 04141234567
+  expectedPayerDocument String?       // V-12345678
+  expectedReference     String?       // Referencia informada (4 o 6 dígitos, o completa)
+  expectedReferenceLast4 String?      // Para matching acelerado de Pago Móvil
+  expectedReferenceLast6 String?      // Para matching acelerado de Transferencia
+
+  // Tolerancias configurables por orden
+  amountTolerance       Decimal       @default(0.00) @db.Decimal(18, 2)
+  timeWindowMinutes     Int           @default(1440) // 24 horas
+
+  expiresAt             DateTime
+  confirmedAt           DateTime?
+  
+  matchedMovementId     String?       @unique // IDEMPOTENCIA 1:1: Un movimiento solo paga una orden
+  matchedMovement       BankMovement? @relation(fields: [matchedMovementId], references: [id])
+
+  metadata              Json?         // Carrito, cliente, etc.
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  merchant              Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  bankAccount           BankAccount?  @relation(fields: [bankAccountId], references: [id])
+  verifications         Verification[]
+
+  @@unique([merchantId, externalId])
+  @@index([merchantId, status, createdAt])
+  @@index([expectedReferenceLast4])
+  @@index([expectedReferenceLast6])
+  @@map("payment_orders")
+}
+
+model BankMovement {
+  id                 String         @id @default(uuid())
+  bankAccountId      String
+  bankReference      String         // Referencia completa normalizada
+  bankReferenceLast4 String         // Últimos 4 dígitos para Pago Móvil
+  bankReferenceLast6 String         // Últimos 6 dígitos para Transferencia
+  rawReference       String         // Referencia cruda original del banco
+  originBankCode     String         // "0102", "0105", etc.
+  payerPhone         String?        // Enmascarado para privacidad salvo dígitos clave
+  payerDocument      String?        // V-12345678
+  amount             Decimal        @db.Decimal(18, 2)
+  currency           String         @default("VES")
+  channel            PaymentChannel @default(UNKNOWN)
+  movementDate       DateTime       // Fecha y hora del banco
+  status             MovementStatus @default(UNMATCHED)
+  
+  rawPayload         Json           // Respuesta bancaria sanitizada (sin tokens/secretos)
+  createdAt          DateTime       @default(now())
+
+  bankAccount        BankAccount    @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  paymentOrder       PaymentOrder?
+  verifications      Verification[]
+
+  // REGLA CRÍTICA DE IDEMPOTENCIA: Una referencia en una cuenta receptora en una misma fecha es única
+  @@unique([bankAccountId, bankReference, movementDate])
+  @@index([bankAccountId, status, movementDate])
+  @@index([bankReferenceLast4, originBankCode])
+  @@index([bankReferenceLast6, originBankCode])
+  @@map("bank_movements")
+}
+
+model Verification {
+  id                 String                   @id @default(uuid())
+  merchantId         String
+  paymentOrderId     String?
+  bankAccountId      String
+  bankMovementId     String?
+  
+  method             VerificationMethod
+  result             VerificationResultStatus
+  errorCode          String?
+  errorMessage       String?
+
+  // Datos verificados
+  inputReference     String
+  inputReferenceLast4 String?
+  inputReferenceLast6 String?
+  inputAmount        Decimal                  @db.Decimal(18, 2)
+  inputOriginBank    String
+  inputPayerPhone    String?
+  inputPayerDocument String?
+  inputDate          DateTime
+
+  adapterCode        String                   // Código del banco receptor que ejecutó la verificación
+  executionTimeMs    Int
+  rawSanitizedResponse Json?
+
+  createdAt          DateTime                 @default(now())
+
+  merchant           Merchant                 @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  paymentOrder       PaymentOrder?            @relation(fields: [paymentOrderId], references: [id])
+  bankAccount        BankAccount              @relation(fields: [bankAccountId], references: [id])
+  bankMovement       BankMovement?            @relation(fields: [bankMovementId], references: [id])
+
+  @@index([merchantId, createdAt])
+  @@index([inputReferenceLast4])
+  @@index([inputReferenceLast6])
+  @@map("verifications")
+}
+
+model WebhookEvent {
+  id          String        @id @default(uuid())
+  merchantId  String?
+  direction   Direction
+  bankCode    String?
+  eventType   String        // "PAYMENT_CONFIRMED", "MOVEMENT_RECEIVED", etc.
+  payload     Json
+  signature   String?
+  status      WebhookStatus @default(RECEIVED)
+  attempts    Int           @default(0)
+  lastError   String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, direction, createdAt])
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  merchantId String?
+  userId     String?
+  action     String   // "CREDENTIALS_UPDATED", "MANUAL_VERIFICATION", "ORDER_CANCELLED"
+  entityType String   // "BankAccount", "PaymentOrder", etc.
+  entityId   String
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  merchant   Merchant? @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([merchantId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}

@@ -1,0 +1,25 @@
+{
+  "name": "verificador-de-pagos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de verificación de Pago Móvil y transferencias para bancos venezolanos",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "build": "pnpm -r --filter=./packages/* run build && pnpm -r --filter=./apps/* run build",
+    "dev": "pnpm -r --parallel run dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "db:generate": "pnpm --filter @verificador/db generate",
+    "db:migrate": "pnpm --filter @verificador/db migrate",
+    "db:push": "pnpm --filter @verificador/db push",
+    "db:seed": "pnpm --filter @verificador/db seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  }
+}
