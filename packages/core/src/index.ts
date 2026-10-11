@@ -7,6 +7,10 @@ export * from './types/index.js';
 // Interfaces
 export * from './interfaces/bank-adapter.js';
 
+// Motor y Registro
+export * from './engine/bank-registry.js';
+export * from './engine/verification-engine.js';
+
 // Formateadores y Validadores
 export * from './formatters/phone.js';
 export * from './formatters/document.js';
