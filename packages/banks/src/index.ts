@@ -1,47 +1,38 @@
 import { BankRegistry } from './registry.js';
 import { MockBankAdapter } from './mock/mock-adapter.js';
+import { BdvAdapter } from './bdv/bdv-adapter.js';
 
 /**
  * Crea y configura el BankRegistry con todos los adaptadores disponibles.
  *
- * En desarrollo (SANDBOX_MODE=true), usa MockBankAdapter para todos los bancos.
- * En producción, usa los adaptadores reales cuando estén disponibles.
- *
- * Cómo agregar un nuevo banco:
- * 1. Crear el adaptador en packages/banks/src/{codigo-banco}/{nombre-adapter}.ts
- * 2. Importarlo aquí
- * 3. Registrarlo con registry.register(new NuevoBancoAdapter())
+ * Registra Banco de Venezuela (0102) con BdvAdapter (con soporte dual de sandbox y producción HTTP).
+ * Para los demás bancos, se inicializan con MockBankAdapter hasta completar su fase respectiva.
  */
 export function createBankRegistry(sandboxMode = false): BankRegistry {
   const registry = new BankRegistry();
 
-  // En sandbox/mock mode, todos los bancos usan el MockBankAdapter vacío
-  // que puede ser poblado con pagos de prueba desde los tests o el panel sandbox
   if (sandboxMode) {
     const mockBanks = [
-      { code: '0102', name: 'Banco de Venezuela (Mock)' },
-      { code: '0105', name: 'Mercantil (Mock)' },
-      { code: '0134', name: 'Banesco (Mock)' },
-      { code: '0191', name: 'BNC (Mock)' },
-      { code: '0108', name: 'Provincial BBVA (Mock)' },
-      { code: '0163', name: 'Banco del Tesoro (Mock)' },
-      { code: '0166', name: 'BDT (Mock)' },
+      new BdvAdapter(), // BdvAdapter ya incluye soporte sandbox nativo
+      new MockBankAdapter('0105', 'Mercantil (Mock)'),
+      new MockBankAdapter('0134', 'Banesco (Mock)'),
+      new MockBankAdapter('0191', 'BNC (Mock)'),
+      new MockBankAdapter('0108', 'Provincial BBVA (Mock)'),
+      new MockBankAdapter('0163', 'Banco del Tesoro (Mock)'),
+      new MockBankAdapter('0166', 'BDT (Mock)'),
     ];
 
     for (const bank of mockBanks) {
-      registry.register(new MockBankAdapter(bank.code, bank.name));
+      registry.register(bank);
     }
 
     return registry;
   }
 
-  // Modo producción: registrar adaptadores reales cuando estén disponibles
-  // TODO: Cuando BdvAdapter esté implementado, reemplazar el mock:
-  // import { BdvAdapter } from './bdv/bdv-adapter.js';
-  // registry.register(new BdvAdapter());
-  //
-  // Por ahora, todos los bancos usan mock hasta que se integre la documentación oficial
-  registry.register(new MockBankAdapter('0102', 'Banco de Venezuela'));
+  // Banco de Venezuela (0102) activo
+  registry.register(new BdvAdapter());
+
+  // Bancos restantes preparados como stubs/mocks listos para sus fases
   registry.register(new MockBankAdapter('0105', 'Mercantil'));
   registry.register(new MockBankAdapter('0134', 'Banesco'));
   registry.register(new MockBankAdapter('0191', 'BNC'));
@@ -55,3 +46,4 @@ export function createBankRegistry(sandboxMode = false): BankRegistry {
 // Exportaciones
 export { BankRegistry, MockBankAdapter };
 export { BdvAdapter } from './bdv/bdv-adapter.js';
+export * from './bdv/bdv-types.js';
