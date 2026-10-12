@@ -1,20 +1,15 @@
 import { BankRegistry } from './registry.js';
 import { MockBankAdapter } from './mock/mock-adapter.js';
 import { BdvAdapter } from './bdv/bdv-adapter.js';
+import { MercantilAdapter } from './mercantil/mercantil-adapter.js';
 
-/**
- * Crea y configura el BankRegistry con todos los adaptadores disponibles.
- *
- * Registra Banco de Venezuela (0102) con BdvAdapter (con soporte dual de sandbox y producción HTTP).
- * Para los demás bancos, se inicializan con MockBankAdapter hasta completar su fase respectiva.
- */
 export function createBankRegistry(sandboxMode = false): BankRegistry {
   const registry = new BankRegistry();
 
   if (sandboxMode) {
     const mockBanks = [
-      new BdvAdapter(), // BdvAdapter ya incluye soporte sandbox nativo
-      new MockBankAdapter('0105', 'Mercantil (Mock)'),
+      new BdvAdapter(),
+      new MercantilAdapter(),
       new MockBankAdapter('0134', 'Banesco (Mock)'),
       new MockBankAdapter('0191', 'BNC (Mock)'),
       new MockBankAdapter('0108', 'Provincial BBVA (Mock)'),
@@ -29,11 +24,11 @@ export function createBankRegistry(sandboxMode = false): BankRegistry {
     return registry;
   }
 
-  // Banco de Venezuela (0102) activo
+  // Bancos oficiales activos
   registry.register(new BdvAdapter());
+  registry.register(new MercantilAdapter());
 
-  // Bancos restantes preparados como stubs/mocks listos para sus fases
-  registry.register(new MockBankAdapter('0105', 'Mercantil'));
+  // Bancos restantes preparados como mocks/stubs
   registry.register(new MockBankAdapter('0134', 'Banesco'));
   registry.register(new MockBankAdapter('0191', 'BNC'));
   registry.register(new MockBankAdapter('0108', 'Provincial BBVA'));
@@ -43,7 +38,8 @@ export function createBankRegistry(sandboxMode = false): BankRegistry {
   return registry;
 }
 
-// Exportaciones
 export { BankRegistry, MockBankAdapter };
 export { BdvAdapter } from './bdv/bdv-adapter.js';
+export { MercantilAdapter } from './mercantil/mercantil-adapter.js';
 export * from './bdv/bdv-types.js';
+export * from './mercantil/mercantil-types.js';
