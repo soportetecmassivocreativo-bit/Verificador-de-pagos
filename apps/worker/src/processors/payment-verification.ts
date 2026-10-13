@@ -6,7 +6,7 @@ import type { PaymentVerificationJobData } from '../queues/definitions.js';
 import { webhookDispatchQueue } from '../queues/definitions.js';
 
 // Instanciar registro bancario y motor de verificación para el worker
-const registry = createBankRegistry(process.env.NODE_ENV !== 'production');
+const registry = createBankRegistry();
 const verificationEngine = new VerificationEngine(registry);
 
 export async function processPaymentVerificationJob(job: Job<PaymentVerificationJobData>): Promise<{

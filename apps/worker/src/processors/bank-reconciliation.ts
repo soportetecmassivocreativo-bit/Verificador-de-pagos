@@ -5,7 +5,7 @@ import { createBankRegistry } from '@verificador/banks';
 import type { BankReconciliationJobData } from '../queues/definitions.js';
 import { webhookDispatchQueue } from '../queues/definitions.js';
 
-const registry = createBankRegistry(process.env.NODE_ENV !== 'production');
+const registry = createBankRegistry();
 
 export async function processBankReconciliationJob(job: Job<BankReconciliationJobData>): Promise<{
   matchedCount: number;

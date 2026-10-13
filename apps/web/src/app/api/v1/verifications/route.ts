@@ -9,7 +9,7 @@ import {
 import { createBankRegistry } from '@verificador/banks';
 import { authenticateMerchant } from '@/lib/auth';
 
-const registry = createBankRegistry(process.env.NODE_ENV !== 'production');
+const registry = createBankRegistry();
 const verificationEngine = new VerificationEngine(registry);
 
 export async function POST(req: NextRequest) {
