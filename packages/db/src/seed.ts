@@ -6,11 +6,14 @@ async function main() {
   // 1. Crear comercio de demostración
   const merchant = await prisma.merchant.upsert({
     where: { rif: 'J-12345678-0' },
-    update: {},
+    update: {
+      name: 'Verificador de Pagos y Operaciones C.A.',
+      webhookUrl: 'https://verificador-pagos-operaciones.com/api/v1/webhooks/demo',
+    },
     create: {
       rif: 'J-12345678-0',
-      name: 'Comercio Demo Venezuela C.A.',
-      webhookUrl: 'https://comercio-ejemplo.com/webhooks/pagos',
+      name: 'Verificador de Pagos y Operaciones C.A.',
+      webhookUrl: 'https://verificador-pagos-operaciones.com/api/v1/webhooks/demo',
       webhookSecret: 'whsec_demo_secret_key_123456789'
     }
   });

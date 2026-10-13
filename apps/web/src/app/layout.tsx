@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Verificador de Pagos - Venezuela',
-  description: 'Plataforma multi-tenant de verificación automática de Pago Móvil y Transferencias Bancarias',
+  title: 'Verificador de Pagos y Operaciones',
+  description: 'Plataforma de verificación automática de Pago Móvil y Transferencias Bancarias en Venezuela',
 };
 
 export default function RootLayout({
@@ -17,12 +17,17 @@ export default function RootLayout({
         <header className="border-b bg-white shadow-sm sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-lg">
-                VP
+              <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                VPO
               </div>
-              <span className="font-semibold text-xl tracking-tight text-slate-800">
-                Verificador de Pagos <span className="text-xs bg-blue-100 text-blue-700 font-medium px-2 py-0.5 rounded-full ml-1">VE</span>
-              </span>
+              <div className="flex flex-col">
+                <span className="font-bold text-lg tracking-tight text-slate-800 leading-tight">
+                  Verificador de Pagos y Operaciones
+                </span>
+                <span className="text-xs text-blue-600 font-mono">
+                  verificador-pagos-operaciones.com
+                </span>
+              </div>
             </div>
             <nav className="flex items-center space-x-6 text-sm font-medium text-slate-600">
               <a href="/" className="hover:text-blue-600 transition-colors">Panel Principal</a>
