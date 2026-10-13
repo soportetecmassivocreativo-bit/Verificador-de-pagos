@@ -1,13 +1,21 @@
+import { cookies } from 'next/headers';
 import { prisma } from '@verificador/db';
 import { BcvService, VENEZUELAN_BANKS } from '@verificador/core';
 import { formatVes } from '@/lib/utils';
+import { verifySessionToken, COOKIE_NAME } from '@/lib/auth';
 
 const bcvService = new BcvService();
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const merchant = await prisma.merchant.findFirst({ where: { isActive: true } });
+  const cookieStore = cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const session = token ? verifySessionToken(token) : null;
+
+  const merchant = session
+    ? await prisma.merchant.findUnique({ where: { id: session.merchantId } })
+    : await prisma.merchant.findFirst({ where: { isActive: true } });
 
   let totalOrders = 0;
   let confirmedOrders = 0;
