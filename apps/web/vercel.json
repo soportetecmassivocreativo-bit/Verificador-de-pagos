@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "installCommand": "pnpm install --no-frozen-lockfile",
+  "buildCommand": "cd ../.. && DATABASE_URL=file:./dev.db pnpm --filter @verificador/db generate && DATABASE_URL=file:./dev.db pnpm --filter @verificador/db push && DATABASE_URL=file:./dev.db pnpm --filter @verificador/db seed && pnpm -r --filter=./packages/* run build && pnpm --filter @verificador/web run build"
+}
