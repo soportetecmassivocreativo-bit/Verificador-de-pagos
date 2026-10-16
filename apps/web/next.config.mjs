@@ -9,8 +9,8 @@ const nextConfig = {
   experimental: {
     outputFileTracingRoot: path.join(__dirname, '../../'),
     outputFileTracingIncludes: {
-      '/api/**/*': ['../../packages/db/prisma/dev.db'],
-      '/*': ['../../packages/db/prisma/dev.db'],
+      '/api/**/*': ['../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**/*'],
+      '/*': ['../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**/*'],
     },
   },
 };

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@prisma/client": "^5.22.0",
     "@verificador/banks": "workspace:*",
     "@verificador/core": "workspace:*",
     "@verificador/db": "workspace:*",
