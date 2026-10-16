@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import fs from 'node:fs';
-import path from 'node:path';
+import { SEED_DB_BASE64 } from './seed-snapshot.js';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -12,17 +12,7 @@ function getDatasourceUrl(): string | undefined {
   if (process.env.VERCEL && (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith('file:'))) {
     const tmpDbPath = '/tmp/dev.db';
     if (!fs.existsSync(tmpDbPath)) {
-      const candidates = [
-        path.resolve(process.cwd(), 'prisma/dev.db'),
-        path.resolve(process.cwd(), '../../packages/db/prisma/dev.db'),
-        path.resolve(process.cwd(), 'packages/db/prisma/dev.db'),
-      ];
-      for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) {
-          fs.copyFileSync(candidate, tmpDbPath);
-          break;
-        }
-      }
+      fs.writeFileSync(tmpDbPath, Buffer.from(SEED_DB_BASE64, 'base64'));
     }
     return `file:${tmpDbPath}`;
   }
