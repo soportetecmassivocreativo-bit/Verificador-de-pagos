@@ -1,0 +1,31 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+const COOKIE_NAME = 'vpo_session';
+
+export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const host = req.headers.get('host') || '';
+  const isTenantPortal = host.startsWith('tenant-') || host.startsWith('tenant.');
+  const token = req.cookies.get(COOKIE_NAME)?.value;
+
+  const isProtectedPage =
+    pathname === '/' ||
+    pathname.startsWith('/verificar') ||
+    pathname.startsWith('/configuracion') ||
+    pathname.startsWith('/tenants');
+
+  if (isProtectedPage && !token) {
+    return NextResponse.redirect(new URL('/login', req.url));
+  }
+
+  // En el portal de empresas no se permite ver el directorio global de tenants
+  if (!isTenantPortal && pathname.startsWith('/tenants')) {
+    return NextResponse.redirect(new URL('/', req.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/', '/verificar/:path*', '/configuracion/:path*', '/tenants/:path*'],
+};

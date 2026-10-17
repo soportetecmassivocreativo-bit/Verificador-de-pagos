@@ -1,4 +1,5 @@
 import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { prisma } from '@verificador/db';
 import { BcvService, VENEZUELAN_BANKS } from '@verificador/core';
 import { formatVes } from '@/lib/utils';
@@ -16,6 +17,10 @@ export default async function DashboardPage() {
 
   const token = cookieStore.get(COOKIE_NAME)?.value;
   const session = token ? verifySessionToken(token) : null;
+
+  if (!session) {
+    redirect('/login');
+  }
 
   // ============================================================================
   // VISTA 1: CONSOLA MAESTRA DEL TENANT (tenant-verificador-pagos-operaciones)
