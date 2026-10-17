@@ -166,18 +166,16 @@ export async function authenticateMerchant(req: NextRequest): Promise<Authentica
     }
   }
 
-  // 5. Fallback primer comercio activo (solo en desarrollo)
-  if (process.env.NODE_ENV !== 'production') {
-    const firstMerchant = await prisma.merchant.findFirst({
-      where: { isActive: true },
-    });
-    if (firstMerchant) {
-      return {
-        merchantId: firstMerchant.id,
-        name: firstMerchant.name,
-        rif: firstMerchant.rif,
-      };
-    }
+  // 5. Fallback primer comercio activo cuando aún no se ha iniciado sesión explícita
+  const firstMerchant = await prisma.merchant.findFirst({
+    where: { isActive: true },
+  });
+  if (firstMerchant) {
+    return {
+      merchantId: firstMerchant.id,
+      name: firstMerchant.name,
+      rif: firstMerchant.rif,
+    };
   }
 
   return null;

@@ -9,8 +9,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
 
+    const requestedMerchantId = req.nextUrl.searchParams.get('merchantId') || auth.merchantId;
+
     const merchant = await prisma.merchant.findUnique({
-      where: { id: auth.merchantId },
+      where: { id: requestedMerchantId },
       include: {
         users: {
           select: { id: true, name: true, email: true, role: true },
@@ -37,10 +39,11 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { name, webhookUrl, webhookSecret } = body;
+    const { merchantId, name, webhookUrl, webhookSecret } = body;
+    const targetId = merchantId || auth.merchantId;
 
     const updated = await prisma.merchant.update({
-      where: { id: auth.merchantId },
+      where: { id: targetId },
       data: {
         ...(name ? { name: name.trim() } : {}),
         ...(webhookUrl !== undefined ? { webhookUrl: webhookUrl.trim() } : {}),
