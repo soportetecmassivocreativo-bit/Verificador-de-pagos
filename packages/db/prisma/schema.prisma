@@ -32,14 +32,25 @@ generator client {
 // -------------------------------------------------------------
 
 model Merchant {
-  id            String   @id @default(uuid())
-  name          String
-  rif           String   @unique
-  webhookUrl    String?
-  webhookSecret String?
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String   @id @default(uuid())
+  name               String
+  rif                String   @unique
+  webhookUrl         String?
+  webhookSecret      String?
+  isActive           Boolean  @default(true)
+  logoUrl            String?
+  logoText           String?
+  primaryColor       String   @default("#2563eb")
+  themeMode          String   @default("light")
+  subtitle           String?
+  tenantName         String?
+  tenantLogoUrl      String?
+  tenantLogoText     String?
+  tenantPrimaryColor String   @default("#4f46e5")
+  tenantThemeMode    String   @default("dark")
+  tenantSubtitle     String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   users         User[]
   bankAccounts  BankAccount[]

@@ -26,19 +26,24 @@ export default async function DashboardPage() {
   // VISTA 1: CONSOLA MAESTRA DEL TENANT (tenant-verificador-pagos-operaciones)
   // ============================================================================
   if (isTenantPortal) {
-    const [allMerchants, totalGlobalOrders, totalGlobalAccounts, bcv] = await Promise.all([
-      prisma.merchant.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          _count: {
-            select: { bankAccounts: true, paymentOrders: true, users: true },
+    const [allMerchants, totalGlobalOrders, totalGlobalAccounts, totalGlobalUsers, bcv] =
+      await Promise.all([
+        prisma.merchant.findMany({
+          orderBy: { createdAt: 'asc' },
+          include: {
+            _count: {
+              select: { bankAccounts: true, paymentOrders: true, users: true },
+            },
           },
-        },
-      }),
-      prisma.paymentOrder.count(),
-      prisma.bankAccount.count(),
-      bcvService.getOfficialRate().catch(() => ({ rate: 0 })),
-    ]);
+        }),
+        prisma.paymentOrder.count(),
+        prisma.bankAccount.count(),
+        prisma.user.count(),
+        bcvService.getOfficialRate().catch(() => ({ rate: 0 })),
+      ]);
+
+    const master = allMerchants[0];
+    const tenantTitle = master?.tenantName || 'Consola Maestra del Tenant — VPO';
 
     return (
       <div className="space-y-8">
@@ -50,48 +55,63 @@ export default async function DashboardPage() {
                 Administración Central (SuperAdmin)
               </span>
             </div>
-            <h1 className="text-2xl font-bold mt-2">
-              Consola Maestra del Tenant — VPO
-            </h1>
+            <h1 className="text-2xl font-bold mt-2">{tenantTitle}</h1>
             <p className="text-slate-400 text-sm mt-1">
-              Control global de empresas clientes, personalización de plataforma y supervisión multi-tenant
+              Control total de empresas (agregar/eliminar), gestión de usuarios y personalización de marca (nombre, logo, colores y tema)
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="bg-slate-800 border border-slate-700 text-emerald-400 px-4 py-2 rounded-xl text-sm flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="bg-slate-800 border border-slate-700 text-emerald-400 px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>
-                Tasa BCV: <strong>{bcv.rate > 0 ? `${bcv.rate.toFixed(2)} VES/USD` : 'Consultando...'}</strong>
+                BCV:{' '}
+                <strong>
+                  {bcv.rate > 0 ? `${bcv.rate.toFixed(2)} VES/USD` : 'Consultando...'}
+                </strong>
               </span>
             </div>
             <a
               href="/configuracion"
-              className="bg-slate-800 hover:bg-slate-700 text-white font-medium px-4 py-2 rounded-xl text-sm border border-slate-700 transition-colors"
+              className="bg-slate-800 hover:bg-slate-700 text-white font-medium px-3.5 py-2 rounded-xl text-xs sm:text-sm border border-slate-700 transition-colors"
             >
-              Personalizar Sistema
+              🎨 Personalizar Tenant
             </a>
             <a
-              href="/registro"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2 rounded-xl text-sm transition-colors shadow-sm"
+              href="/usuarios"
+              className="bg-slate-800 hover:bg-slate-700 text-white font-medium px-3.5 py-2 rounded-xl text-xs sm:text-sm border border-slate-700 transition-colors"
             >
-              + Nueva Empresa
+              👥 Usuarios ({totalGlobalUsers})
+            </a>
+            <a
+              href="/tenants"
+              className="brand-bg text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition-all shadow-sm"
+            >
+              + Gestionar Empresas
             </a>
           </div>
         </div>
 
         {/* Métricas Globales del Tenant */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
               Empresas Registradas
             </p>
             <p className="text-3xl font-extrabold text-slate-900 mt-2">{allMerchants.length}</p>
-            <p className="text-xs text-slate-400 mt-1">Comercios activos en la plataforma</p>
+            <p className="text-xs text-slate-400 mt-1">Comercios en la plataforma</p>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wider text-purple-600">
+              Usuarios Totales
+            </p>
+            <p className="text-3xl font-extrabold text-purple-600 mt-2">{totalGlobalUsers}</p>
+            <p className="text-xs text-slate-400 mt-1">Administradores y operadores</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
-              Cuentas Receptoras Totales
+              Cuentas Receptoras
             </p>
             <p className="text-3xl font-extrabold text-emerald-600 mt-2">{totalGlobalAccounts}</p>
             <p className="text-xs text-slate-400 mt-1">Afiliadas en todos los bancos</p>
@@ -102,18 +122,34 @@ export default async function DashboardPage() {
               Transacciones Globales
             </p>
             <p className="text-3xl font-extrabold text-blue-600 mt-2">{totalGlobalOrders}</p>
-            <p className="text-xs text-slate-400 mt-1">Órdenes procesadas por el motor</p>
+            <p className="text-xs text-slate-400 mt-1">Órdenes procesadas</p>
           </div>
         </div>
 
         {/* Lista de Empresas Administradas por el Tenant */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-lg font-bold text-slate-800">Empresas Clientes en la Plataforma</h2>
+              <h2 className="text-lg font-bold text-slate-800">
+                Empresas Clientes en la Plataforma
+              </h2>
               <p className="text-xs text-slate-500">
-                Selecciona cualquier empresa para personalizar su configuración, webhooks y parámetros
+                Administra colores, logos, usuarios o elimina empresas directamente desde el Tenant
               </p>
+            </div>
+            <div className="flex gap-2">
+              <a
+                href="/usuarios"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Gestionar Usuarios
+              </a>
+              <a
+                href="/tenants"
+                className="brand-bg px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm"
+              >
+                + Agregar / Eliminar Empresas
+              </a>
             </div>
           </div>
 
@@ -124,12 +160,39 @@ export default async function DashboardPage() {
                 className="p-5 rounded-xl border border-slate-200 bg-slate-50/50 hover:border-indigo-300 transition-all flex flex-col justify-between space-y-4"
               >
                 <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-mono">
-                      {t.rif}
-                    </span>
-                    <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                      Activo
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex items-center gap-2.5">
+                      {t.logoUrl ? (
+                        <img
+                          src={t.logoUrl}
+                          alt={t.name}
+                          className="w-10 h-10 rounded-xl object-cover border border-slate-200 bg-white"
+                        />
+                      ) : (
+                        <div
+                          style={{ backgroundColor: t.primaryColor || '#2563eb' }}
+                          className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shadow-sm"
+                        >
+                          {t.logoText || t.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-mono">
+                          {t.rif}
+                        </span>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          {t.themeMode === 'dark' ? '🌙 Oscuro' : '☀️ Claro'}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                        t.isActive
+                          ? 'text-emerald-700 bg-emerald-50'
+                          : 'text-red-700 bg-red-50'
+                      }`}
+                    >
+                      {t.isActive ? 'Activo' : 'Suspendido'}
                     </span>
                   </div>
                   <h3 className="font-bold text-base text-slate-900">{t.name}</h3>
@@ -151,12 +214,19 @@ export default async function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <a
                     href={`/configuracion?merchantId=${t.id}`}
-                    className="w-full text-center py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-sm"
+                    style={{ backgroundColor: t.primaryColor || '#4f46e5' }}
+                    className="text-center py-2 px-3 text-white rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 shadow-sm"
                   >
-                    Personalizar / Configurar
+                    Personalizar
+                  </a>
+                  <a
+                    href={`/usuarios?merchantId=${t.id}`}
+                    className="text-center py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    Usuarios ({t._count.users})
                   </a>
                 </div>
               </div>
@@ -168,7 +238,7 @@ export default async function DashboardPage() {
   }
 
   // ============================================================================
-  // VISTA 2: PANEL DE EMPRESA INDIVIDUAL (Producción y Dev)
+  // VISTA 2: PANEL DE EMPRESA INDIVIDUAL (Producción)
   // ============================================================================
   const merchant = session
     ? await prisma.merchant.findUnique({ where: { id: session.merchantId } })
@@ -204,18 +274,36 @@ export default async function DashboardPage() {
     bcvRate = bcv.rate;
   }
 
+  const companyColor = merchant?.primaryColor || '#2563eb';
+
   return (
     <div className="space-y-8">
       {/* Encabezado de la Empresa */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">
-            {merchant ? merchant.name : 'Panel de Empresa'}
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            RIF: {merchant ? merchant.rif : 'N/A'} • ID Empresa:{' '}
-            <span className="font-mono text-xs bg-slate-100 p-1 rounded">{merchant?.id}</span>
-          </p>
+        <div className="flex items-center gap-4">
+          {merchant?.logoUrl ? (
+            <img
+              src={merchant.logoUrl}
+              alt={merchant.name}
+              className="w-12 h-12 rounded-xl object-cover border border-slate-200"
+            />
+          ) : (
+            <div
+              style={{ backgroundColor: companyColor }}
+              className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-extrabold text-base shadow-sm"
+            >
+              {merchant?.logoText || (merchant?.name ? merchant.name.slice(0, 2).toUpperCase() : 'VP')}
+            </div>
+          )}
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">
+              {merchant ? merchant.name : 'Panel de Empresa'}
+            </h1>
+            <p className="text-slate-500 text-sm mt-1">
+              RIF: {merchant ? merchant.rif : 'N/A'} • ID Empresa:{' '}
+              <span className="font-mono text-xs bg-slate-100 p-1 rounded">{merchant?.id}</span>
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
@@ -229,11 +317,12 @@ export default async function DashboardPage() {
             href="/configuracion"
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg text-sm transition-colors"
           >
-            Personalizar
+            🎨 Personalizar
           </a>
           <a
             href="/verificar"
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition-colors shadow-sm"
+            style={{ backgroundColor: companyColor }}
+            className="text-white font-medium px-4 py-2 rounded-lg text-sm transition-opacity hover:opacity-90 shadow-sm"
           >
             + Nueva Verificación
           </a>

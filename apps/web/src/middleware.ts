@@ -12,14 +12,15 @@ export function middleware(req: NextRequest) {
     pathname === '/' ||
     pathname.startsWith('/verificar') ||
     pathname.startsWith('/configuracion') ||
-    pathname.startsWith('/tenants');
+    pathname.startsWith('/tenants') ||
+    pathname.startsWith('/usuarios');
 
   if (isProtectedPage && !token) {
     return NextResponse.redirect(new URL('/login', req.url));
   }
 
-  // En el portal de empresas no se permite ver el directorio global de tenants
-  if (!isTenantPortal && pathname.startsWith('/tenants')) {
+  // En el portal de empresas no se permite ver el directorio global de tenants ni el gestor global de usuarios
+  if (!isTenantPortal && (pathname.startsWith('/tenants') || pathname.startsWith('/usuarios'))) {
     return NextResponse.redirect(new URL('/', req.url));
   }
 
@@ -27,5 +28,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/verificar/:path*', '/configuracion/:path*', '/tenants/:path*'],
+  matcher: ['/', '/verificar/:path*', '/configuracion/:path*', '/tenants/:path*', '/usuarios/:path*'],
 };
