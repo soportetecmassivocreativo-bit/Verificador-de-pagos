@@ -37,8 +37,13 @@ export function hashPassword(password: string): string {
  */
 export function verifyPassword(password: string, storedHash: string): boolean {
   if (storedHash === '$2b$10$DEMO_HASH_PASSWORD_CHANGE_ME_IN_PROD') {
-    // Acepta 'admin123' o la contraseña demo por defecto
-    return password === 'admin123' || password === 'dandymagnum1001' || password === 'admin';
+    // Acepta 'Tenant2026*' o 'admin123'
+    return (
+      password === 'Tenant2026*' ||
+      password === 'admin123' ||
+      password === 'dandymagnum1001' ||
+      password === 'admin'
+    );
   }
 
   const parts = storedHash.split(':');

@@ -10,7 +10,7 @@ declare global {
 function getDatasourceUrl(): string | undefined {
   // En Vercel (serverless), el sistema de archivos es de solo lectura excepto /tmp
   if (process.env.VERCEL && (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith('file:'))) {
-    const tmpDbPath = '/tmp/dev.db';
+    const tmpDbPath = '/tmp/dev-v2.db';
     if (!fs.existsSync(tmpDbPath)) {
       fs.writeFileSync(tmpDbPath, Buffer.from(SEED_DB_BASE64, 'base64'));
     }

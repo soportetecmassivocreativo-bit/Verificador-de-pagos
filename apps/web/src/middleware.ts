@@ -8,6 +8,11 @@ export function middleware(req: NextRequest) {
   const isTenantPortal = host.startsWith('tenant-') || host.startsWith('tenant.');
   const token = req.cookies.get(COOKIE_NAME)?.value;
 
+  // Bloquear cualquier ruta pública de registro y enviarla siempre al login
+  if (pathname.startsWith('/registro')) {
+    return NextResponse.redirect(new URL('/login', req.url));
+  }
+
   const isProtectedPage =
     pathname === '/' ||
     pathname.startsWith('/verificar') ||
@@ -28,5 +33,12 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/verificar/:path*', '/configuracion/:path*', '/tenants/:path*', '/usuarios/:path*'],
+  matcher: [
+    '/',
+    '/registro/:path*',
+    '/verificar/:path*',
+    '/configuracion/:path*',
+    '/tenants/:path*',
+    '/usuarios/:path*',
+  ],
 };

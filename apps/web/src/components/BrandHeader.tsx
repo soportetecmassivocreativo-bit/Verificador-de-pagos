@@ -228,20 +228,7 @@ export default function BrandHeader({
                 <LogoutButton />
               </div>
             </>
-          ) : (
-            <>
-              <a href="/login" className="hover:opacity-80 transition-opacity">
-                Iniciar Sesión
-              </a>
-              <a
-                href="/registro"
-                style={{ backgroundColor: brand.primaryColor }}
-                className="text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 shadow-sm"
-              >
-                + Registro
-              </a>
-            </>
-          )}
+          ) : null}
         </nav>
       </div>
     </header>

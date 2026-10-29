@@ -20,7 +20,7 @@ async function main() {
 
   console.log(`Comercio creado o existente: ${merchant.name} (${merchant.id})`);
 
-  // 2. Crear usuario administrador
+  // 2. Crear usuario administrador y usuario exclusivo del Tenant Maestro
   const user = await prisma.user.upsert({
     where: { email: 'admin@comerciodemo.com' },
     update: {},
@@ -33,7 +33,24 @@ async function main() {
     }
   });
 
-  console.log(`Usuario creado o existente: ${user.email}`);
+  const tenantAdmin = await prisma.user.upsert({
+    where: { email: 'tenant@verificador-pagos-operaciones.com' },
+    update: {
+      role: 'SUPERADMIN',
+      passwordHash: '$2b$10$DEMO_HASH_PASSWORD_CHANGE_ME_IN_PROD',
+      isActive: true,
+    },
+    create: {
+      merchantId: merchant.id,
+      email: 'tenant@verificador-pagos-operaciones.com',
+      passwordHash: '$2b$10$DEMO_HASH_PASSWORD_CHANGE_ME_IN_PROD',
+      name: 'SuperAdmin Maestro del Tenant',
+      role: 'SUPERADMIN',
+      isActive: true,
+    }
+  });
+
+  console.log(`Usuario creado o existente: ${user.email}, Tenant Admin: ${tenantAdmin.email}`);
 
   // 3. Crear cuenta receptora Banco de Venezuela (0102)
   const bankAccount = await prisma.bankAccount.upsert({

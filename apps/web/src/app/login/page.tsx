@@ -46,7 +46,7 @@ export default function LoginPage() {
     <div className="max-w-md mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
       <div className="text-center mb-8">
         <div
-          className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white font-bold text-xl shadow-md mb-3 ${
+          className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white font-bold text-xl shadow-md mb-3 brand-bg ${
             isTenantHost ? 'bg-indigo-600' : 'bg-blue-600'
           }`}
         >
@@ -67,7 +67,7 @@ export default function LoginPage() {
         <p className="text-slate-500 text-sm mt-1">
           {isTenantHost
             ? 'Ingresa tus credenciales de administrador global del sistema'
-            : 'Ingresa con las credenciales de tu empresa para gestionar tus pagos'}
+            : 'Ingresa con las credenciales asignadas a tu empresa'}
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
             Correo Electrónico
@@ -86,7 +86,8 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={isTenantHost ? 'admin@comerciodemo.com' : 'admin@tuempresa.com'}
+            placeholder=""
+            autoComplete="off"
             required
             className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
           />
@@ -100,7 +101,8 @@ export default function LoginPage() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder=""
+            autoComplete="new-password"
             required
             className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
           />
@@ -109,25 +111,13 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className={`w-full py-3 text-white font-medium rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50 ${
+          className={`w-full py-3 text-white font-medium rounded-xl text-sm transition-colors shadow-sm disabled:opacity-50 brand-bg ${
             isTenantHost ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-blue-600 hover:bg-blue-700'
           }`}
         >
           {loading ? 'Ingresando...' : 'Iniciar Sesión'}
         </button>
       </form>
-
-      <div className="mt-8 pt-6 border-t border-slate-100 text-center text-sm text-slate-500">
-        {isTenantHost ? '¿Deseas dar de alta un nuevo comercio?' : '¿Aún no has registrado tu empresa?'}{' '}
-        <a
-          href="/registro"
-          className={`font-semibold hover:underline ${
-            isTenantHost ? 'text-indigo-600' : 'text-blue-600'
-          }`}
-        >
-          Registrar Empresa
-        </a>
-      </div>
     </div>
   );
 }
